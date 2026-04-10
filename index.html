@@ -1,0 +1,1179 @@
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEB DCT Renewal Analysis Tool</title>
+  <style>
+    :root {
+      --geb-red: #8B1A1A;
+      --green: #1D9E75;
+      --bg: #ffffff;
+      --panel: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --ok-bg: #ecfdf5;
+      --ok-border: #a7f3d0;
+      --flag-bg: #fef2f2;
+      --flag-border: #fecaca;
+      --soft-bg: #f8fafc;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .app-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 24px;
+    }
+
+    .hero-card, .panel, .line-card, .analysis-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+    }
+
+    .hero-card {
+      overflow: hidden;
+      margin-bottom: 24px;
+    }
+
+    .hero-accent {
+      height: 8px;
+      background: var(--geb-red);
+    }
+
+    .hero-content {
+      padding: 28px;
+    }
+
+    .hero-content h1,
+    .panel h2,
+    .line-card h2,
+    .analysis-card h3 {
+      margin: 0;
+    }
+
+    .hero-subtitle,
+    .muted,
+    .status-list span,
+    .info-grid .label,
+    .analysis-meta,
+    .analysis-body,
+    .small {
+      color: var(--muted);
+    }
+
+    .hero-subtitle {
+      margin: 12px 0 0;
+      line-height: 1.6;
+      max-width: 900px;
+    }
+
+    .layout-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(320px, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    .panel {
+      padding: 24px;
+    }
+
+    .upload-dropzone {
+      min-height: 250px;
+      border: 2px dashed #cbd5e1;
+      border-radius: 24px;
+      background: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      text-align: center;
+      padding: 32px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .upload-dropzone:hover {
+      border-color: #94a3b8;
+      transform: translateY(-1px);
+    }
+
+    .upload-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 999px;
+      background: rgba(139, 26, 26, 0.08);
+      color: var(--geb-red);
+      display: grid;
+      place-items: center;
+      font-size: 26px;
+      margin-bottom: 14px;
+    }
+
+    .upload-title {
+      font-size: 20px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .upload-helper {
+      font-size: 14px;
+      line-height: 1.55;
+      max-width: 460px;
+      color: var(--muted);
+    }
+
+    .status-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 14px;
+      margin-bottom: 16px;
+    }
+
+    .status-list div {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .info-box,
+    .error-box {
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    .info-box {
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #334155;
+    }
+
+    .error-box {
+      border: 1px solid #fecaca;
+      background: #fef2f2;
+      color: #b91c1c;
+    }
+
+    .button-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid transparent;
+      border-radius: 16px;
+      padding: 12px 16px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s ease;
+      background: white;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--geb-red);
+      color: white;
+    }
+
+    .btn-secondary {
+      border-color: var(--border);
+    }
+
+    .btn-ghost {
+      background: transparent;
+    }
+
+    .results-stack {
+      margin-top: 24px;
+      display: grid;
+      gap: 24px;
+    }
+
+    .section-header {
+      margin-bottom: 18px;
+    }
+
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(180px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+      padding: 16px;
+      background: var(--soft-bg);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+    }
+
+    .info-grid .label {
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 4px;
+    }
+
+    .info-grid .value {
+      font-size: 15px;
+      font-weight: 600;
+      line-height: 1.45;
+    }
+
+    .line-card {
+      padding: 24px;
+    }
+
+    .line-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 16px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .line-subtitle {
+      margin-top: 6px;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .analysis-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(300px, 1fr));
+      gap: 16px;
+    }
+
+    .analysis-card {
+      padding: 18px;
+      background: #fff;
+    }
+
+    .analysis-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .analysis-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.35;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid;
+      white-space: nowrap;
+    }
+
+    .status-ok {
+      background: var(--ok-bg);
+      color: var(--green);
+      border-color: var(--ok-border);
+    }
+
+    .status-flag {
+      background: var(--flag-bg);
+      color: var(--geb-red);
+      border-color: var(--flag-border);
+    }
+
+    .analysis-body {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+
+    .analysis-body strong {
+      color: var(--text);
+    }
+
+    .flag-list {
+      margin: 10px 0 0;
+      padding-left: 18px;
+      display: grid;
+      gap: 8px;
+    }
+
+    .flag-list li::marker {
+      color: var(--geb-red);
+    }
+
+    .inline-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid;
+    }
+
+    .tag-flag {
+      background: var(--flag-bg);
+      color: var(--geb-red);
+      border-color: var(--flag-border);
+    }
+
+    .no-data {
+      color: var(--muted);
+      font-style: italic;
+    }
+
+    .hidden { display: none !important; }
+
+    @media (max-width: 980px) {
+      .layout-grid,
+      .info-grid,
+      .analysis-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media print {
+      body {
+        background: white;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+      }
+
+      .no-print {
+        display: none !important;
+      }
+
+      .hero-card, .panel, .line-card, .analysis-card {
+        box-shadow: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="hero-card no-print">
+      <div class="hero-accent"></div>
+      <div class="hero-content">
+        <h1>GEB DCT Renewal Analysis Tool</h1>
+        <p class="hero-subtitle">Upload your DCT Excel file (.xlsx) to begin.</p>
+      </div>
+    </header>
+
+    <main class="layout-grid no-print">
+      <section class="panel">
+        <label class="upload-dropzone" for="fileInput">
+          <input id="fileInput" type="file" accept=".xlsx" hidden />
+          <div class="upload-icon">⬆</div>
+          <div class="upload-title">Upload your DCT Excel file (.xlsx) to begin.</div>
+          <div class="upload-helper">
+            The tool reads the sheet named “Quotes”, detects the active GEB line of risk from row 30, and produces a browser-based underwriting review.
+          </div>
+        </label>
+      </section>
+
+      <aside class="panel">
+        <h2>Workbook status</h2>
+        <div class="status-list">
+          <div><span>File:</span> <strong id="fileName">No file uploaded</strong></div>
+          <div><span>Sheet:</span> <strong id="sheetName">–</strong></div>
+          <div><span>Company Name:</span> <strong id="companyNameStatus">–</strong></div>
+          <div><span>Risk Country:</span> <strong id="riskCountryStatus">–</strong></div>
+        </div>
+        <div id="busyMessage" class="info-box hidden">Reading workbook and running analysis…</div>
+        <div id="errorMessage" class="error-box hidden"></div>
+
+        <div class="button-row">
+          <button id="copyBtn" class="btn btn-primary" disabled>Copy output</button>
+          <button id="pdfBtn" class="btn btn-secondary" disabled>Download / Print PDF</button>
+          <button id="resetBtn" class="btn btn-ghost">Reset</button>
+        </div>
+      </aside>
+    </main>
+
+    <section id="resultsArea" class="results-stack hidden">
+      <section class="panel">
+        <div class="section-header">
+          <h2>General info</h2>
+        </div>
+        <div class="info-grid">
+          <div>
+            <div class="label">Company Name</div>
+            <div class="value" id="headerCompanyName">No data</div>
+          </div>
+          <div>
+            <div class="label">Risk Country</div>
+            <div class="value" id="headerRiskCountry">No data</div>
+          </div>
+          <div>
+            <div class="label">Comparison Period</div>
+            <div class="value" id="headerPeriod">Current UWY</div>
+          </div>
+          <div>
+            <div class="label">Analysis Date</div>
+            <div class="value" id="headerAnalysisDate"></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="lineRisksContainer" class="results-stack"></section>
+
+      <section class="no-print" style="display:flex; gap:12px;">
+        <button id="bottomPdfBtn" class="btn btn-primary" disabled>Download / Print PDF</button>
+      </section>
+    </section>
+  </div>
+
+  <script src="./xlsx.full.min.js"></script>
+  <script>
+    const EXPECTED_LINES = ["Accident", "Disability", "Life", "Medical"];
+
+    const ROWS = {
+      companyName: 26,
+      riskCountry: 27,
+      lineHeader: 30,
+      annualPremiumUWY1: 83,
+      annualPremiumCurrent: 84,
+      annualPremiumPrev: 85,
+      claimsStart: 93,
+      claimsEnd: 120,
+      ibnrCurrent: 106,
+      ibnrPrev: 107,
+      livesUWY1: 122,
+      livesCurrent: 123,
+      livesPrev: 124,
+      tsiUWY1: 148,
+      tsiCurrent: 149,
+      tsiPrev: 150,
+      rateSameBenefits: 192,
+      rateNewBenefits: 193,
+      rationale: 194,
+      npComments: 195
+    };
+
+    const state = {
+      fileName: "",
+      companyName: "",
+      riskCountry: "",
+      sheetName: "",
+      activeLines: [],
+      extracted: {},
+      lineResults: [],
+      comparisonPeriod: "Current UWY"
+    };
+
+    const els = {
+      fileInput: document.getElementById("fileInput"),
+      fileName: document.getElementById("fileName"),
+      sheetName: document.getElementById("sheetName"),
+      companyNameStatus: document.getElementById("companyNameStatus"),
+      riskCountryStatus: document.getElementById("riskCountryStatus"),
+      busyMessage: document.getElementById("busyMessage"),
+      errorMessage: document.getElementById("errorMessage"),
+      copyBtn: document.getElementById("copyBtn"),
+      pdfBtn: document.getElementById("pdfBtn"),
+      bottomPdfBtn: document.getElementById("bottomPdfBtn"),
+      resetBtn: document.getElementById("resetBtn"),
+      resultsArea: document.getElementById("resultsArea"),
+      headerCompanyName: document.getElementById("headerCompanyName"),
+      headerRiskCountry: document.getElementById("headerRiskCountry"),
+      headerAnalysisDate: document.getElementById("headerAnalysisDate"),
+      headerPeriod: document.getElementById("headerPeriod"),
+      lineRisksContainer: document.getElementById("lineRisksContainer")
+    };
+
+    els.fileInput.addEventListener("change", (e) => handleFile(e.target.files?.[0]));
+    els.copyBtn.addEventListener("click", copyOutput);
+    els.pdfBtn.addEventListener("click", () => window.print());
+    els.bottomPdfBtn.addEventListener("click", () => window.print());
+    els.resetBtn.addEventListener("click", resetApp);
+
+    function cleanText(v) {
+      if (v === undefined || v === null) return "";
+      return String(v).replace(/\s+/g, " ").trim();
+    }
+
+    function normalizeKey(v) {
+      return cleanText(v).toLowerCase();
+    }
+
+    function lineNameFromHeader(text) {
+      const t = normalizeKey(text);
+      if (!t) return null;
+      if (t.includes("accident")) return "Accident";
+      if (t.includes("disability")) return "Disability";
+      if (t === "life" || t.includes("life")) return "Life";
+      if (t.includes("medical")) return "Medical";
+      return null;
+    }
+
+    function toNumber(value) {
+      if (value === undefined || value === null || value === "") return null;
+      if (typeof value === "number") return Number.isFinite(value) ? value : null;
+      const s = cleanText(value)
+        .replace(/,/g, "")
+        .replace(/\((.*)\)/, "-$1")
+        .replace(/%/g, "");
+      if (!s) return null;
+      const n = Number(s);
+      return Number.isFinite(n) ? n : null;
+    }
+
+    function normalizePercentLike(value) {
+      const n = toNumber(value);
+      if (!Number.isFinite(n)) return null;
+      return n > 1 ? n / 100 : n;
+    }
+
+    function formatPercent(ratio, digits = 1) {
+      if (ratio === null || ratio === undefined || !Number.isFinite(ratio)) return "No data";
+      return `${(ratio * 100).toFixed(digits)}%`;
+    }
+
+    function formatNumber(n) {
+      if (n === null || n === undefined || !Number.isFinite(n)) return "No data";
+      return new Intl.NumberFormat().format(Math.round(n));
+    }
+
+    function safeDivide(a, b) {
+      if (!Number.isFinite(a) || !Number.isFinite(b) || b === 0) return null;
+      return a / b;
+    }
+
+    function pctChange(newVal, oldVal) {
+      if (!Number.isFinite(newVal) || !Number.isFinite(oldVal) || oldVal === 0) return null;
+      return (newVal - oldVal) / oldVal;
+    }
+
+    function getRowCell(grid, rowNumber, colIndex) {
+      return grid[rowNumber - 1]?.[colIndex];
+    }
+
+    function findLineColumns(grid) {
+      const row = grid[ROWS.lineHeader - 1] || [];
+      const found = {};
+      row.forEach((cell, c) => {
+        const line = lineNameFromHeader(cell);
+        if (line && found[line] === undefined) found[line] = c;
+      });
+      return found;
+    }
+
+    function rowNonEmptyValues(grid, rowNumber) {
+      const row = grid[rowNumber - 1] || [];
+      return row.map(cleanText).filter(Boolean);
+    }
+
+    function getHeaderValue(grid, rowNumber, activeCol) {
+      const direct = cleanText(getRowCell(grid, rowNumber, activeCol));
+      if (direct) return direct;
+
+      const row = grid[rowNumber - 1] || [];
+      const nearby = [];
+      for (let offset = -2; offset <= 2; offset += 1) {
+        const idx = activeCol + offset;
+        if (idx >= 0) {
+          const val = cleanText(row[idx]);
+          if (val) nearby.push(val);
+        }
+      }
+      if (nearby.length) return nearby[0];
+
+      const nonEmpty = rowNonEmptyValues(grid, rowNumber);
+      if (nonEmpty.length) return nonEmpty[nonEmpty.length - 1];
+
+      return "";
+    }
+
+    function detectComparisonPeriod(grid, activeCol) {
+      const nextCol = activeCol + 1;
+      const rowsToCheck = [
+        ROWS.annualPremiumUWY1,
+        ROWS.livesUWY1,
+        ROWS.tsiUWY1,
+        ROWS.rateSameBenefits,
+        ROWS.rateNewBenefits,
+        ROWS.rationale,
+        ROWS.npComments
+      ];
+
+      const hasNextQuoteData = rowsToCheck.some((r) => {
+        const val = cleanText(getRowCell(grid, r, nextCol));
+        return !!val;
+      });
+
+      return hasNextQuoteData ? "UWY+1 vs Current UWY" : "Current UWY";
+    }
+
+    function getRowLabelText(grid, rowNumber) {
+      const row = grid[rowNumber - 1] || [];
+      return row
+        .slice(0, 8)
+        .map(cleanText)
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+    }
+
+    function extractClaimsFromRange(grid, colIndex) {
+      const rows = [];
+      for (let r = ROWS.claimsStart; r <= ROWS.claimsEnd; r += 1) {
+        const value = toNumber(getRowCell(grid, r, colIndex));
+        if (Number.isFinite(value)) {
+          rows.push({
+            row: r,
+            value,
+            label: getRowLabelText(grid, r)
+          });
+        }
+      }
+
+      let current = null;
+      let previous = null;
+
+      const currentCandidates = rows.filter((x) =>
+        x.label.includes("current") ||
+        x.label.includes("uwy current") ||
+        x.label.includes("current uwy")
+      );
+
+      const previousCandidates = rows.filter((x) =>
+        x.label.includes("uwy-1") ||
+        x.label.includes("prior") ||
+        x.label.includes("previous")
+      );
+
+      if (currentCandidates.length) {
+        current = currentCandidates.reduce((a, b) =>
+          Math.abs(b.value) > Math.abs(a.value) ? b : a
+        ).value;
+      }
+
+      if (previousCandidates.length) {
+        previous = previousCandidates.reduce((a, b) =>
+          Math.abs(b.value) > Math.abs(a.value) ? b : a
+        ).value;
+      }
+
+      if (!Number.isFinite(current) && rows.length) {
+        current = rows.reduce((a, b) =>
+          Math.abs(b.value) > Math.abs(a.value) ? b : a
+        ).value;
+      }
+
+      if (!Number.isFinite(previous) && rows.length > 1) {
+        const sorted = [...rows].sort((a, b) => Math.abs(b.value) - Math.abs(a.value));
+        previous = sorted[1]?.value ?? null;
+      }
+
+      return { current, previous };
+    }
+
+    function chooseAdjustment(primary, secondary) {
+      const p = normalizePercentLike(primary);
+      const s = normalizePercentLike(secondary);
+
+      if (Number.isFinite(p) && p !== 0) return p;
+      if (Number.isFinite(s) && s !== 0) return s;
+      if (Number.isFinite(p)) return p;
+      if (Number.isFinite(s)) return s;
+      return null;
+    }
+
+    function extractData(grid, columnsByLine, activeLines) {
+      const result = {};
+
+      activeLines.forEach((line) => {
+        const c = columnsByLine[line];
+        const claims = extractClaimsFromRange(grid, c);
+
+        result[line] = {
+          line,
+          annualPremiumUWY1: toNumber(getRowCell(grid, ROWS.annualPremiumUWY1, c)),
+          annualPremiumCurrent: toNumber(getRowCell(grid, ROWS.annualPremiumCurrent, c)),
+          annualPremiumPrev: toNumber(getRowCell(grid, ROWS.annualPremiumPrev, c)),
+          claimsPaidCurrent: claims.current,
+          claimsPaidPrev: claims.previous,
+          ibnrCurrent: toNumber(getRowCell(grid, ROWS.ibnrCurrent, c)),
+          ibnrPrev: toNumber(getRowCell(grid, ROWS.ibnrPrev, c)),
+          livesUWY1: toNumber(getRowCell(grid, ROWS.livesUWY1, c)),
+          livesCurrent: toNumber(getRowCell(grid, ROWS.livesCurrent, c)),
+          livesPrev: toNumber(getRowCell(grid, ROWS.livesPrev, c)),
+          tsiUWY1: toNumber(getRowCell(grid, ROWS.tsiUWY1, c)),
+          tsiCurrent: toNumber(getRowCell(grid, ROWS.tsiCurrent, c)),
+          tsiPrev: toNumber(getRowCell(grid, ROWS.tsiPrev, c)),
+          rateAdjustment: chooseAdjustment(
+            getRowCell(grid, ROWS.rateSameBenefits, c),
+            getRowCell(grid, ROWS.rateNewBenefits, c)
+          ),
+          rationale: cleanText(getRowCell(grid, ROWS.rationale, c)),
+          npComments: cleanText(getRowCell(grid, ROWS.npComments, c))
+        };
+      });
+
+      return result;
+    }
+
+    function buildExposureAnalysis(d) {
+      const livesChange = pctChange(d.livesUWY1, d.livesCurrent);
+      const tsiChange = pctChange(d.tsiUWY1, d.tsiCurrent);
+      const premiumChange = pctChange(d.annualPremiumUWY1, d.annualPremiumCurrent);
+
+      const exposureCandidates = [livesChange, tsiChange].filter((x) => Number.isFinite(x));
+      const exposureChange = exposureCandidates.length ? Math.max(...exposureCandidates) : null;
+
+      let flagged = false;
+      let explanation = "No data";
+      const labels = [];
+
+      if (Number.isFinite(premiumChange) && Number.isFinite(exposureChange)) {
+        const gap = premiumChange - exposureChange;
+        explanation = `Premium ${formatPercent(premiumChange)} vs exposure ${formatPercent(exposureChange)}`;
+        if (gap < -0.05) {
+          flagged = true;
+          labels.push("Premium trails exposure");
+        }
+      }
+
+      return {
+        title: "1. EXPOSURE vs. PREMIUM",
+        status: flagged ? "FLAG" : "OK",
+        explanation,
+        labels
+      };
+    }
+
+    function buildLossRatioAnalysis(d) {
+      const lrCurrent = safeDivide(d.claimsPaidCurrent, d.annualPremiumCurrent);
+      const lrPrev = safeDivide(d.claimsPaidPrev, d.annualPremiumPrev);
+
+      let trendArrow = "No data";
+      let deteriorating = false;
+      let adverse = false;
+
+      if (Number.isFinite(lrCurrent) && Number.isFinite(lrPrev)) {
+        const diff = lrCurrent - lrPrev;
+        if (Math.abs(diff) <= 0.02) trendArrow = "→";
+        else if (diff > 0) trendArrow = "↑";
+        else trendArrow = "↓";
+
+        if (diff > 0.05) deteriorating = true;
+      }
+
+      if (Number.isFinite(lrCurrent) && lrCurrent > 0.75) {
+        adverse = true;
+      }
+
+      const labels = [];
+      if (deteriorating) labels.push("Deteriorating");
+      if (adverse) labels.push("Adverse");
+
+      return {
+        title: "2. LOSS RATIO TRENDS",
+        status: (deteriorating || adverse) ? "FLAG" : "OK",
+        currentLR: lrCurrent,
+        priorLR: lrPrev,
+        trendArrow,
+        labels
+      };
+    }
+
+    function buildRateAdjustmentAnalysis(d) {
+      const lrCurrent = safeDivide(d.claimsPaidCurrent, d.annualPremiumCurrent);
+      const adj = d.rateAdjustment;
+
+      let status = "OK";
+      const labels = [];
+
+      if (Number.isFinite(lrCurrent) && lrCurrent > 0.75) {
+        if (!Number.isFinite(adj) || adj === 0) {
+          status = "FLAG";
+          labels.push("No adjustment proposed");
+        } else if (adj < 0.05) {
+          status = "FLAG";
+          labels.push("Insufficient adjustment");
+        }
+      }
+
+      return {
+        title: "3. RATE ADJUSTMENT AUDIT",
+        status,
+        adjustment: adj,
+        labels,
+        rationale: d.rationale,
+        npComments: d.npComments
+      };
+    }
+
+    function buildAnomalyAnalysis(d) {
+      const labels = [];
+
+      if (
+        Number.isFinite(d.livesCurrent) &&
+        Number.isFinite(d.livesPrev) &&
+        Number.isFinite(d.tsiCurrent) &&
+        Number.isFinite(d.tsiPrev)
+      ) {
+        if (d.livesCurrent < d.livesPrev && d.tsiCurrent > d.tsiPrev) {
+          labels.push("Lives down, exposure up");
+        }
+      }
+
+      if (Number.isFinite(d.ibnrCurrent) && Number.isFinite(d.claimsPaidCurrent) && d.claimsPaidCurrent > 0) {
+        const ibnrRatio = d.ibnrCurrent / d.claimsPaidCurrent;
+        if (ibnrRatio > 0.30) {
+          labels.push("High IBNR relative to paid claims");
+        }
+      }
+
+      return {
+        title: "4. ANOMALY DETECTION",
+        status: labels.length ? "FLAG" : "OK",
+        labels,
+        ibnr: d.ibnrCurrent,
+        claims: d.claimsPaidCurrent
+      };
+    }
+
+    function analyzeLine(d) {
+      return {
+        line: d.line,
+        exposure: buildExposureAnalysis(d),
+        lossRatio: buildLossRatioAnalysis(d),
+        rateAdjustment: buildRateAdjustmentAnalysis(d),
+        anomaly: buildAnomalyAnalysis(d)
+      };
+    }
+
+    function statusPill(status) {
+      return `<span class="status-pill ${status === "FLAG" ? "status-flag" : "status-ok"}">${status}</span>`;
+    }
+
+    function renderAnalysisCard(analysis, lineData) {
+      if (analysis.title === "1. EXPOSURE vs. PREMIUM") {
+        return `
+          <div class="analysis-card">
+            <div class="analysis-header">
+              <div class="analysis-title">${analysis.title}</div>
+              ${statusPill(analysis.status)}
+            </div>
+            <div class="analysis-body">
+              <div><strong>Result:</strong> ${analysis.explanation}</div>
+              ${analysis.labels.length ? `<div class="inline-tags">${analysis.labels.map((x) => `<span class="tag tag-flag">${x}</span>`).join("")}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      if (analysis.title === "2. LOSS RATIO TRENDS") {
+        return `
+          <div class="analysis-card">
+            <div class="analysis-header">
+              <div class="analysis-title">${analysis.title}</div>
+              ${statusPill(analysis.status)}
+            </div>
+            <div class="analysis-body">
+              <div><strong>Current LR:</strong> ${Number.isFinite(analysis.currentLR) ? formatPercent(analysis.currentLR) : '<span class="no-data">No data</span>'}</div>
+              <div><strong>Prior LR:</strong> ${Number.isFinite(analysis.priorLR) ? formatPercent(analysis.priorLR) : '<span class="no-data">No data</span>'}</div>
+              <div><strong>Trend:</strong> ${analysis.trendArrow}</div>
+              ${analysis.labels.length ? `<div class="inline-tags">${analysis.labels.map((x) => `<span class="tag tag-flag">${x}</span>`).join("")}</div>` : ""}
+            </div>
+          </div>
+        `;
+      }
+
+      if (analysis.title === "3. RATE ADJUSTMENT AUDIT") {
+        return `
+          <div class="analysis-card">
+            <div class="analysis-header">
+              <div class="analysis-title">${analysis.title}</div>
+              ${statusPill(analysis.status)}
+            </div>
+            <div class="analysis-body">
+              <div><strong>Proposed adjustment:</strong> ${Number.isFinite(analysis.adjustment) ? formatPercent(analysis.adjustment, 2) : '<span class="no-data">No data</span>'}</div>
+              ${analysis.labels.length ? `<div class="inline-tags">${analysis.labels.map((x) => `<span class="tag tag-flag">${x}</span>`).join("")}</div>` : ""}
+              <div style="margin-top:10px;"><strong>Rationale:</strong> ${analysis.rationale || '<span class="no-data">No data</span>'}</div>
+              <div style="margin-top:8px;"><strong>NP Comments:</strong> ${analysis.npComments || '<span class="no-data">No data</span>'}</div>
+            </div>
+          </div>
+        `;
+      }
+
+      return `
+        <div class="analysis-card">
+          <div class="analysis-header">
+            <div class="analysis-title">${analysis.title}</div>
+            ${statusPill(analysis.status)}
+          </div>
+          <div class="analysis-body">
+            ${analysis.labels.length
+              ? `<ul class="flag-list">${analysis.labels.map((x) => `<li>${x}</li>`).join("")}</ul>`
+              : `<div><strong>Result:</strong> OK</div>`
+            }
+            ${Number.isFinite(analysis.ibnr) && Number.isFinite(analysis.claims)
+              ? `<div style="margin-top:10px;"><strong>IBNR:</strong> ${formatNumber(analysis.ibnr)} | <strong>Claims:</strong> ${formatNumber(analysis.claims)}</div>`
+              : ""
+            }
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResults() {
+      const today = new Date();
+      const analysisDate = today.toLocaleDateString(undefined, {
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+
+      els.headerCompanyName.textContent = state.companyName || "No data";
+      els.headerRiskCountry.textContent = state.riskCountry || "No data";
+      els.headerAnalysisDate.textContent = analysisDate;
+      els.headerPeriod.textContent = state.comparisonPeriod;
+
+      els.companyNameStatus.textContent = state.companyName || "–";
+      els.riskCountryStatus.textContent = state.riskCountry || "–";
+
+      els.lineRisksContainer.innerHTML = state.lineResults.map((result) => `
+        <section class="line-card">
+          <div class="line-card-header">
+            <div>
+              <h2>${result.line}</h2>
+              <div class="line-subtitle">Underwriting review across the four requested analyses</div>
+            </div>
+          </div>
+
+          <div class="analysis-grid">
+            ${renderAnalysisCard(result.exposure, result)}
+            ${renderAnalysisCard(result.lossRatio, result)}
+            ${renderAnalysisCard(result.rateAdjustment, result)}
+            ${renderAnalysisCard(result.anomaly, result)}
+          </div>
+        </section>
+      `).join("");
+
+      els.resultsArea.classList.remove("hidden");
+      els.copyBtn.disabled = false;
+      els.pdfBtn.disabled = false;
+      els.bottomPdfBtn.disabled = false;
+    }
+
+    function setBusy(isBusy) {
+      els.busyMessage.classList.toggle("hidden", !isBusy);
+    }
+
+    function setError(message = "") {
+      els.errorMessage.textContent = message;
+      els.errorMessage.classList.toggle("hidden", !message);
+    }
+
+    function updateWorkbookStatus() {
+      els.fileName.textContent = state.fileName || "No file uploaded";
+      els.sheetName.textContent = state.sheetName || "–";
+      els.companyNameStatus.textContent = state.companyName || "–";
+      els.riskCountryStatus.textContent = state.riskCountry || "–";
+    }
+
+    async function handleFile(file) {
+      if (!file) return;
+
+      if (!window.XLSX) {
+        setError("The Excel library file (xlsx.full.min.js) was not found. Please make sure it is saved in the same folder as index.html.");
+        return;
+      }
+
+      state.fileName = file.name;
+      updateWorkbookStatus();
+
+      setBusy(true);
+      setError("");
+      els.resultsArea.classList.add("hidden");
+      els.copyBtn.disabled = true;
+      els.pdfBtn.disabled = true;
+      els.bottomPdfBtn.disabled = true;
+
+      try {
+        const buffer = await file.arrayBuffer();
+        const workbook = XLSX.read(buffer, { type: "array", cellDates: false, raw: false });
+
+        if (!workbook.SheetNames.includes("Quotes")) {
+          throw new Error("MISSING_QUOTES_SHEET");
+        }
+
+        const sheet = workbook.Sheets["Quotes"];
+        const grid = XLSX.utils.sheet_to_json(sheet, {
+          header: 1,
+          blankrows: true,
+          defval: ""
+        });
+
+        const columnsByLine = findLineColumns(grid);
+        const activeLines = EXPECTED_LINES.filter((line) => columnsByLine[line] !== undefined);
+
+        if (!activeLines.length) {
+          throw new Error("MISSING_LINE_HEADERS");
+        }
+
+        const firstActiveColumn = columnsByLine[activeLines[0]];
+        const companyName = getHeaderValue(grid, ROWS.companyName, firstActiveColumn);
+        const riskCountry = getHeaderValue(grid, ROWS.riskCountry, firstActiveColumn);
+        const comparisonPeriod = detectComparisonPeriod(grid, firstActiveColumn);
+
+        const extracted = extractData(grid, columnsByLine, activeLines);
+        const lineResults = activeLines.map((line) => analyzeLine(extracted[line]));
+
+        state.sheetName = "Quotes";
+        state.companyName = companyName;
+        state.riskCountry = riskCountry;
+        state.comparisonPeriod = comparisonPeriod;
+        state.activeLines = activeLines;
+        state.extracted = extracted;
+        state.lineResults = lineResults;
+
+        updateWorkbookStatus();
+        renderResults();
+      } catch (error) {
+        console.error(error);
+        state.sheetName = "";
+        state.companyName = "";
+        state.riskCountry = "";
+        state.comparisonPeriod = "Current UWY";
+        state.lineResults = [];
+        updateWorkbookStatus();
+
+        if (error.message === "MISSING_QUOTES_SHEET" || error.message === "MISSING_LINE_HEADERS") {
+          setError("File not recognised — please upload a GEB DCT template.");
+        } else {
+          setError("Unable to read the uploaded workbook. Please ensure the file is a valid GEB DCT template.");
+        }
+      } finally {
+        setBusy(false);
+      }
+    }
+
+    async function copyOutput() {
+      if (!state.lineResults.length) return;
+
+      const lines = [];
+      lines.push("GEB DCT Renewal Analysis Tool");
+      lines.push("");
+      lines.push(`Company Name: ${state.companyName || "No data"}`);
+      lines.push(`Risk Country: ${state.riskCountry || "No data"}`);
+      lines.push(`Comparison Period: ${state.comparisonPeriod}`);
+      lines.push(`Analysis Date: ${els.headerAnalysisDate.textContent}`);
+      lines.push("");
+
+      state.lineResults.forEach((result) => {
+        lines.push(result.line);
+        lines.push("-".repeat(result.line.length));
+
+        lines.push("1. EXPOSURE vs. PREMIUM");
+        lines.push(`  Status: ${result.exposure.status}`);
+        lines.push(`  Result: ${result.exposure.explanation}`);
+        if (result.exposure.labels.length) {
+          result.exposure.labels.forEach((label) => lines.push(`  - ${label}`));
+        }
+        lines.push("");
+
+        lines.push("2. LOSS RATIO TRENDS");
+        lines.push(`  Status: ${result.lossRatio.status}`);
+        lines.push(`  Current LR: ${Number.isFinite(result.lossRatio.currentLR) ? formatPercent(result.lossRatio.currentLR) : "No data"}`);
+        lines.push(`  Prior LR: ${Number.isFinite(result.lossRatio.priorLR) ? formatPercent(result.lossRatio.priorLR) : "No data"}`);
+        lines.push(`  Trend: ${result.lossRatio.trendArrow}`);
+        if (result.lossRatio.labels.length) {
+          result.lossRatio.labels.forEach((label) => lines.push(`  - ${label}`));
+        }
+        lines.push("");
+
+        lines.push("3. RATE ADJUSTMENT AUDIT");
+        lines.push(`  Status: ${result.rateAdjustment.status}`);
+        lines.push(`  Proposed adjustment: ${Number.isFinite(result.rateAdjustment.adjustment) ? formatPercent(result.rateAdjustment.adjustment, 2) : "No data"}`);
+        if (result.rateAdjustment.labels.length) {
+          result.rateAdjustment.labels.forEach((label) => lines.push(`  - ${label}`));
+        }
+        lines.push(`  Rationale: ${result.rateAdjustment.rationale || "No data"}`);
+        lines.push(`  NP Comments: ${result.rateAdjustment.npComments || "No data"}`);
+        lines.push("");
+
+        lines.push("4. ANOMALY DETECTION");
+        lines.push(`  Status: ${result.anomaly.status}`);
+        if (result.anomaly.labels.length) {
+          result.anomaly.labels.forEach((label) => lines.push(`  - ${label}`));
+        } else {
+          lines.push("  - OK");
+        }
+        lines.push("");
+      });
+
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+      } catch {
+        alert("Copy failed in this browser. Please use the print view to save the output.");
+      }
+    }
+
+    function resetApp() {
+      state.fileName = "";
+      state.companyName = "";
+      state.riskCountry = "";
+      state.sheetName = "";
+      state.activeLines = [];
+      state.extracted = {};
+      state.lineResults = [];
+      state.comparisonPeriod = "Current UWY";
+
+      els.fileInput.value = "";
+      updateWorkbookStatus();
+      setBusy(false);
+      setError("");
+
+      els.lineRisksContainer.innerHTML = "";
+      els.resultsArea.classList.add("hidden");
+      els.copyBtn.disabled = true;
+      els.pdfBtn.disabled = true;
+      els.bottomPdfBtn.disabled = true;
+      els.headerCompanyName.textContent = "No data";
+      els.headerRiskCountry.textContent = "No data";
+      els.headerAnalysisDate.textContent = "";
+      els.headerPeriod.textContent = "Current UWY";
+    }
+
+    updateWorkbookStatus();
+  </script>
+</body>
+</html>
